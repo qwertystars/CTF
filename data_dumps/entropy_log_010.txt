@@ -1,0 +1,40 @@
+QUANTUM ENTROPY DUMP - SESSION 0x7A3F (final)
+==============================================
+Timestamp: 2024-12-15T03:42:19.603Z
+Node: qe-cluster-7
+
+c5a9 1e32 d870 b4f6 0c41 a528 6d93 e1c7
+3f85 9042 c6b1 e5d4 1a78 5203 a9c6 b810
+d754 0e21 f3c8 8a65 c410 b9d2 5637 a1e0
+2c91 e8b4 0d56 7a43 c5f0 3128 d6a9 8572
+b0e4 4c17 a3d8 5e92 f1c5 6024 89b1 3da7
+1f48 c703 d5b6 a2e9 5810 b4c1 6a35 e972
+8d24 3fa0 c891 e5d7 0b42 a6c5 5128 b9f0
+d416 7e83 c0a5 3b59 f2c1 4d08 a7e3 6190
+b532 c8d4 1a67 e0a9 5c21 d738 80b5 4fa2
+0e94 a1c6 f850 3d17 c2b9 6425 d0e8 a573
+9148 5cb0 e3d2 b724 c016 a985 3f41 d5c8
+6a02 1e79 f4b3 c850 a1d6 3c24 5908 b7e1
+d035 c8a2 4e17 9160 f5c4 2b83 a0d9 7648
+1c95 e4b0 d572 a316 c8f1 5024 b9a7 3e80
+0d51 a6c3 f829 d4b5 7142 e0c8 5a16 b394
+8e20 c5f7 1b43 d9a0 a6c2 3578 e1d4 5012
+b749 0c86 a2e5 c310 f854 d6a9 2b71 c0d8
+5e34 1a92 c7b5 e0d1 4826 f3c0 a519 8d67
+d4a8 6f12 b5c3 0e70 c941 a285 3d58 e1b4
+9027 c5d6 f4a1 1e83 b540 d8c9 6372 a016
+5c48 e9b5 0a21 d3c7 c860 f1a4 3b52 a9d0
+7e14 b036 c8e5 d492 5a01 a7c3 1d68 e0b9
+4523 9f80 c1d7 b6a4 e210 5c38 a9f5 3b01
+
+=== DECRYPTION GUIDE ===
+encrypted_data: VQT[{M0w_0V0rZtK!mG\Y3u\S03\!P_wrV2~
+decryption_key: v0rT3X
+method: XOR each byte with repeating key
+
+To decode:
+  for i in range(len(encrypted)):
+      decrypted[i] = encrypted[i] ^ key[i % len(key)]
+
+Expected result format: VRTX{...}
+=== END TRANSMISSION ===
