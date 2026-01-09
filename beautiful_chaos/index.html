@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vortex Data Stream</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --primary: #00d4ff;
+            --secondary: #7b2cbf;
+            --accent: #ff006e;
+            --dark: #0a0a0f;
+            --darker: #050508;
+        }
+
+        body {
+            background: radial-gradient(ellipse at center, #1a1a2e 0%, var(--dark) 50%, var(--darker) 100%);
+            min-height: 100vh;
+            font-family: 'Space Mono', monospace;
+            overflow-x: hidden;
+            color: #e0e0e0;
+        }
+
+        .cosmic-bg {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.3); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 900;
+            text-align: center;
+            background: linear-gradient(135deg, var(--primary), var(--secondary), var(--accent));
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradient-shift 3s ease infinite;
+            margin-bottom: 5px;
+            letter-spacing: 8px;
+        }
+
+        @keyframes gradient-shift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #4a5568;
+            margin-bottom: 50px;
+            font-size: 0.9rem;
+            letter-spacing: 6px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 400px 1fr;
+            gap: 30px;
+            align-items: start;
+            margin-bottom: 50px;
+        }
+
+        @media (max-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .data-column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .data-card {
+            background: linear-gradient(145deg, rgba(255,255,255,0.03) 0%, rgba(255,255,255,0.01) 100%);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 24px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .data-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+            transition: left 0.6s;
+        }
+
+        .data-card:hover::before { left: 100%; }
+
+        .data-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 212, 255, 0.15);
+            border-color: rgba(0, 212, 255, 0.2);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .card-icon {
+            width: 32px; height: 32px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .card-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            color: var(--primary);
+            letter-spacing: 2px;
+        }
+
+        .status-dot {
+            width: 8px; height: 8px;
+            background: #00ff88;
+            border-radius: 50%;
+            margin-left: auto;
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(0, 255, 136, 0.7); }
+            50% { box-shadow: 0 0 0 8px rgba(0, 255, 136, 0); }
+        }
+
+        .hex-stream {
+            font-size: 0.7rem;
+            line-height: 1.9;
+            color: #3d4452;
+            word-break: break-all;
+            font-family: 'Space Mono', monospace;
+        }
+
+        .hex-stream span {
+            padding: 2px 3px;
+            border-radius: 2px;
+            transition: all 0.2s;
+        }
+
+        .hex-stream span:hover {
+            background: rgba(0, 212, 255, 0.15);
+            color: var(--primary);
+        }
+
+        .vortex-center {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        #vortexCanvas {
+            border-radius: 50%;
+            box-shadow: 
+                0 0 60px rgba(123, 44, 191, 0.3),
+                0 0 120px rgba(0, 212, 255, 0.15),
+                inset 0 0 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .vortex-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            width: 100%;
+        }
+
+        .stat-box {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(123, 44, 191, 0.2);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.4rem;
+            color: var(--primary);
+            text-shadow: 0 0 15px rgba(0, 212, 255, 0.5);
+        }
+
+        .stat-label {
+            font-size: 0.65rem;
+            color: #4a5568;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 4px;
+        }
+
+        .wave-section {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            color: var(--accent);
+            margin-bottom: 20px;
+            letter-spacing: 3px;
+        }
+
+        #waveCanvas {
+            width: 100%;
+            height: 150px;
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.4);
+        }
+
+        .matrix-section {
+            height: 250px;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-top: 20px;
+            position: relative;
+        }
+
+        #matrixCanvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .data-ribbon {
+            overflow: hidden;
+            white-space: nowrap;
+            padding: 12px 0;
+            background: linear-gradient(90deg, transparent, rgba(123, 44, 191, 0.1), transparent);
+            margin: 30px 0;
+        }
+
+        .ribbon-content {
+            display: inline-block;
+            animation: scroll-ribbon 40s linear infinite;
+            font-size: 0.65rem;
+            color: #2d3748;
+            letter-spacing: 4px;
+        }
+
+        @keyframes scroll-ribbon {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .binary-field {
+            font-size: 0.55rem;
+            line-height: 1.4;
+            color: #1a1f2e;
+            text-align: center;
+            letter-spacing: 1px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .binary-field .h { color: #4a2c7b; }
+
+        .footer {
+            text-align: center;
+            padding: 40px;
+            color: #2d3748;
+            font-size: 0.75rem;
+        }
+
+        .footer-line { margin: 5px 0; }
+
+        .noise-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 1000;
+            opacity: 0.02;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+        }
+
+        #particleCanvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="noise-overlay"></div>
+    <div class="cosmic-bg" id="cosmicBg"></div>
+    <canvas id="particleCanvas"></canvas>
+    
+    <div class="container">
+        <h1>VORTEX</h1>
+        <p class="subtitle">QUANTUM ENTROPY STREAM ANALYZER</p>
+
+        <div class="data-ribbon">
+            <div class="ribbon-content" id="dataRibbon"></div>
+        </div>
+
+        <div class="main-grid">
+            <div class="data-column">
+                <div class="data-card">
+                    <div class="card-header">
+                        <div class="card-icon">α</div>
+                        <span class="card-title">STREAM ALPHA</span>
+                        <div class="status-dot"></div>
+                    </div>
+                    <div class="hex-stream" id="stream1"></div>
+                </div>
+                <div class="data-card">
+                    <div class="card-header">
+                        <div class="card-icon">β</div>
+                        <span class="card-title">STREAM BETA</span>
+                        <div class="status-dot"></div>
+                    </div>
+                    <div class="hex-stream" id="stream2"></div>
+                </div>
+            </div>
+
+            <div class="vortex-center">
+                <canvas id="vortexCanvas" width="400" height="400"></canvas>
+                <div class="vortex-stats">
+                    <div class="stat-box">
+                        <div class="stat-value" id="rotationVal">0°</div>
+                        <div class="stat-label">Rotation</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="entropyVal">0.00</div>
+                        <div class="stat-label">Entropy</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="fluxVal">0.00</div>
+                        <div class="stat-label">Flux</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-value" id="freqVal">0 Hz</div>
+                        <div class="stat-label">Frequency</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="data-column">
+                <div class="data-card">
+                    <div class="card-header">
+                        <div class="card-icon">γ</div>
+                        <span class="card-title">STREAM GAMMA</span>
+                        <div class="status-dot"></div>
+                    </div>
+                    <div class="hex-stream" id="stream3"></div>
+                </div>
+                <div class="data-card">
+                    <div class="card-header">
+                        <div class="card-icon">δ</div>
+                        <span class="card-title">STREAM DELTA</span>
+                        <div class="status-dot"></div>
+                    </div>
+                    <div class="hex-stream" id="stream4"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="wave-section">
+            <div class="section-title">◆ WAVEFORM ANALYSIS</div>
+            <canvas id="waveCanvas"></canvas>
+            <div class="matrix-section">
+                <canvas id="matrixCanvas"></canvas>
+            </div>
+        </div>
+
+        <div class="binary-field" id="binaryField"></div>
+
+        <div class="footer">
+            <p class="footer-line">◈ VORTEX ENGINE v3.0 ◈</p>
+            <p class="footer-line">Session: 0x76307254335800</p>
+            <p class="footer-line" style="color: #1a1f2e;">XOR.DECODE(data, key) → flag</p>
+        </div>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════════════════════════
+        // THE ENCRYPTED TRANSMISSION - XOR'd with key to hide the flag
+        // XOR this with the key found in the vortex to reveal truth
+        // ═══════════════════════════════════════════════════════════════
+        const xordData = "VQT[{M0w_0V0rZtK!mG\\Y3u\\S03\\!P_wrV2~";
+        const vortexKey = "v0rT3X";  // Hidden in the spiral
+        
+        // Stars
+        const cosmicBg = document.getElementById('cosmicBg');
+        for (let i = 0; i < 200; i++) {
+            const star = document.createElement('div');
+            star.className = 'star';
+            star.style.left = Math.random() * 100 + '%';
+            star.style.top = Math.random() * 100 + '%';
+            const size = Math.random() * 2.5 + 0.5;
+            star.style.width = size + 'px';
+            star.style.height = size + 'px';
+            star.style.animationDelay = Math.random() * 3 + 's';
+            star.style.animationDuration = (2 + Math.random() * 2) + 's';
+            cosmicBg.appendChild(star);
+        }
+
+        // Convert XOR'd data to hex for hiding in streams
+        const dataHex = [];
+        for (let i = 0; i < xordData.length; i++) {
+            dataHex.push(xordData.charCodeAt(i).toString(16).padStart(2, '0'));
+        }
+
+        function randHex(len) {
+            const c = '0123456789abcdef';
+            let r = '';
+            for (let i = 0; i < len; i++) r += c[Math.floor(Math.random() * 16)];
+            return r;
+        }
+
+        // Hide data in hex streams at pseudo-random positions seeded by key
+        function generateStream(id, startIdx, count) {
+            const el = document.getElementById(id);
+            let html = '';
+            let dIdx = startIdx;
+            
+            // Positions derived from key
+            const positions = [];
+            for (let i = 0; i < count; i++) {
+                positions.push(5 + i * 19 + (vortexKey.charCodeAt(i % vortexKey.length) % 7));
+            }
+            
+            for (let i = 0; i < 150; i++) {
+                if (positions.includes(i) && dIdx < dataHex.length) {
+                    html += `<span>${dataHex[dIdx++]}</span> `;
+                } else {
+                    html += `<span>${randHex(2)}</span> `;
+                }
+            }
+            el.innerHTML = html;
+        }
+
+        generateStream('stream1', 0, 9);
+        generateStream('stream2', 9, 9);
+        generateStream('stream3', 18, 9);
+        generateStream('stream4', 27, 9);
+
+        // Data ribbon with subtle key placement
+        function genRibbon() {
+            const el = document.getElementById('dataRibbon');
+            const words = ['QUANTUM', 'ENTROPY', 'STREAM', 'FLUX', 'CHAOS', 'SIGNAL', 'MATRIX', 'PULSE', 'WAVE', 'PHASE'];
+            let content = '';
+            
+            for (let rep = 0; rep < 6; rep++) {
+                for (let w of words) {
+                    content += w + ' ◈ ';
+                    // Sneak key into specific position
+                    if (w === 'ENTROPY' && rep === 2) {
+                        content += vortexKey.split('').join('') + ' ◈ ';
+                    }
+                }
+            }
+            el.innerHTML = content + content;
+        }
+        genRibbon();
+
+        // ═══════════════════════════════════════════════════════════════
+        // VORTEX - The key is literally drawn in the center
+        // ═══════════════════════════════════════════════════════════════
+        const vortexCanvas = document.getElementById('vortexCanvas');
+        const vCtx = vortexCanvas.getContext('2d');
+        let angle = 0;
+
+        function drawVortex() {
+            vCtx.fillStyle = 'rgba(5, 5, 8, 0.08)';
+            vCtx.fillRect(0, 0, 400, 400);
+            
+            const cx = 200, cy = 200;
+            
+            // Spiral arms with key-derived wobble
+            for (let arm = 0; arm < 3; arm++) {
+                const armOffset = (arm * 120) * Math.PI / 180;
+                
+                for (let i = 0; i < 300; i++) {
+                    const a = (i * 2 + angle) * Math.PI / 180 + armOffset;
+                    const r = 15 + i * 0.55;
+                    
+                    // Wobble based on key character codes
+                    const keyIdx = i % vortexKey.length;
+                    const wobble = (vortexKey.charCodeAt(keyIdx) % 15) - 7;
+                    
+                    const x = cx + Math.cos(a) * (r + wobble * Math.sin(i * 0.1));
+                    const y = cy + Math.sin(a) * (r + wobble * Math.cos(i * 0.1));
+                    
+                    const hue = (i + angle + arm * 40) % 360;
+                    const alpha = Math.max(0, 1 - i / 320);
+                    vCtx.fillStyle = `hsla(${hue}, 75%, 55%, ${alpha})`;
+                    
+                    vCtx.beginPath();
+                    vCtx.arc(x, y, 1.5 + (1 - i/300) * 2, 0, Math.PI * 2);
+                    vCtx.fill();
+                }
+            }
+            
+            // ══════════════════════════════════════════════════════
+            // THE KEY IS HIDDEN HERE - very low opacity in center
+            // ══════════════════════════════════════════════════════
+            vCtx.save();
+            vCtx.globalAlpha = 0.025;
+            vCtx.font = 'bold 18px Space Mono';
+            vCtx.fillStyle = '#7b2cbf';
+            vCtx.textAlign = 'center';
+            vCtx.textBaseline = 'middle';
+            vCtx.fillText(vortexKey, cx, cy);
+            vCtx.restore();
+            
+            // Outer glow ring
+            const gradient = vCtx.createRadialGradient(cx, cy, 150, cx, cy, 200);
+            gradient.addColorStop(0, 'transparent');
+            gradient.addColorStop(0.5, 'rgba(123, 44, 191, 0.1)');
+            gradient.addColorStop(1, 'transparent');
+            vCtx.fillStyle = gradient;
+            vCtx.fillRect(0, 0, 400, 400);
+            
+            angle += 0.3;
+            requestAnimationFrame(drawVortex);
+        }
+        drawVortex();
+
+        // Particle canvas
+        const pCanvas = document.getElementById('particleCanvas');
+        const pCtx = pCanvas.getContext('2d');
+        
+        function resizeP() {
+            pCanvas.width = window.innerWidth;
+            pCanvas.height = window.innerHeight;
+        }
+        resizeP();
+        window.addEventListener('resize', resizeP);
+
+        // Particles seeded from XOR data
+        const particles = [];
+        for (let i = 0; i < xordData.length; i++) {
+            const c = xordData.charCodeAt(i);
+            particles.push({
+                x: (c * 31 + i * 97) % window.innerWidth,
+                y: (c * 47 + i * 61) % window.innerHeight,
+                vx: (Math.random() - 0.5) * 0.3,
+                vy: (Math.random() - 0.5) * 0.3,
+                size: 1 + (c % 2),
+                hue: (c * 7) % 360
+            });
+        }
+        // Add noise particles
+        for (let i = 0; i < 80; i++) {
+            particles.push({
+                x: Math.random() * window.innerWidth,
+                y: Math.random() * window.innerHeight,
+                vx: (Math.random() - 0.5) * 0.3,
+                vy: (Math.random() - 0.5) * 0.3,
+                size: Math.random() * 1.5 + 0.5,
+                hue: Math.random() * 360
+            });
+        }
+
+        function animateParticles() {
+            pCtx.fillStyle = 'rgba(5, 5, 8, 0.03)';
+            pCtx.fillRect(0, 0, pCanvas.width, pCanvas.height);
+            
+            particles.forEach((p, i) => {
+                p.x += p.vx;
+                p.y += p.vy;
+                if (p.x < 0 || p.x > pCanvas.width) p.vx *= -1;
+                if (p.y < 0 || p.y > pCanvas.height) p.vy *= -1;
+                
+                const alpha = i < xordData.length ? 0.6 : 0.25;
+                pCtx.fillStyle = `hsla(${p.hue}, 60%, 50%, ${alpha})`;
+                pCtx.beginPath();
+                pCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                pCtx.fill();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        // Wave canvas
+        const wCanvas = document.getElementById('waveCanvas');
+        const wCtx = wCanvas.getContext('2d');
+        
+        function resizeW() {
+            wCanvas.width = wCanvas.offsetWidth * 2;
+            wCanvas.height = wCanvas.offsetHeight * 2;
+        }
+        resizeW();
+        window.addEventListener('resize', resizeW);
+
+        let waveT = 0;
+        function drawWave() {
+            wCtx.clearRect(0, 0, wCanvas.width, wCanvas.height);
+            
+            const grad = wCtx.createLinearGradient(0, 0, wCanvas.width, 0);
+            grad.addColorStop(0, '#00d4ff');
+            grad.addColorStop(0.5, '#7b2cbf');
+            grad.addColorStop(1, '#ff006e');
+            
+            wCtx.strokeStyle = grad;
+            wCtx.lineWidth = 2.5;
+            wCtx.beginPath();
+            
+            for (let x = 0; x < wCanvas.width; x += 2) {
+                // Wave amplitude modulated by XOR data
+                const mod = xordData.charCodeAt(x % xordData.length) / 200;
+                const y = wCanvas.height / 2 +
+                    Math.sin(x * 0.008 + waveT) * 35 * mod +
+                    Math.sin(x * 0.015 + waveT * 1.3) * 20 +
+                    Math.sin(x * 0.003 + waveT * 0.7) * 25;
+                
+                x === 0 ? wCtx.moveTo(x, y) : wCtx.lineTo(x, y);
+            }
+            
+            wCtx.stroke();
+            wCtx.shadowColor = '#00d4ff';
+            wCtx.shadowBlur = 15;
+            wCtx.stroke();
+            wCtx.shadowBlur = 0;
+            
+            waveT += 0.04;
+            requestAnimationFrame(drawWave);
+        }
+        drawWave();
+
+        // Matrix rain with hidden chars
+        const mCanvas = document.getElementById('matrixCanvas');
+        const mCtx = mCanvas.getContext('2d');
+        
+        function resizeM() {
+            mCanvas.width = mCanvas.offsetWidth;
+            mCanvas.height = mCanvas.offsetHeight;
+        }
+        resizeM();
+        window.addEventListener('resize', resizeM);
+
+        const cols = Math.floor(mCanvas.width / 18);
+        const drops = Array(cols).fill(1);
+        // Mix XOR data and key into matrix chars
+        const mChars = '01アイウエオカキクケコサシスセソ' + xordData + vortexKey;
+
+        function drawMatrix() {
+            mCtx.fillStyle = 'rgba(5, 5, 8, 0.06)';
+            mCtx.fillRect(0, 0, mCanvas.width, mCanvas.height);
+            
+            mCtx.font = '14px Space Mono';
+            
+            for (let i = 0; i < drops.length; i++) {
+                const char = mChars[Math.floor(Math.random() * mChars.length)];
+                const x = i * 18;
+                const y = drops[i] * 18;
+                
+                // Special columns highlight
+                const special = i % 11 === 5;
+                mCtx.fillStyle = special ? 
+                    `hsl(280, 80%, 50%)` : 
+                    `hsl(${150 + (i/cols) * 40}, 90%, 45%)`;
+                mCtx.fillText(char, x, y);
+                
+                if (y > mCanvas.height && Math.random() > 0.98) drops[i] = 0;
+                drops[i]++;
+            }
+            setTimeout(drawMatrix, 55);
+        }
+        drawMatrix();
+
+        // Stats animation
+        function updateStats() {
+            const t = Date.now() / 1000;
+            const sum = xordData.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+            
+            document.getElementById('rotationVal').textContent = 
+                Math.floor((angle % 360)) + '°';
+            document.getElementById('entropyVal').textContent = 
+                (0.6 + Math.sin(t * 0.5) * 0.3).toFixed(3);
+            document.getElementById('fluxVal').textContent = 
+                (sum / 100 + Math.cos(t) * 5).toFixed(2);
+            document.getElementById('freqVal').textContent = 
+                Math.floor(50 + Math.sin(t * 2) * 20) + ' Hz';
+        }
+        setInterval(updateStats, 80);
+
+        // Binary field with XOR data binary
+        function genBinary() {
+            const el = document.getElementById('binaryField');
+            
+            // Convert XOR data to binary string
+            const dataBin = xordData.split('').map(c => 
+                c.charCodeAt(0).toString(2).padStart(8, '0')
+            ).join(' ');
+            
+            let html = '';
+            for (let row = 0; row < 12; row++) {
+                for (let col = 0; col < 100; col++) {
+                    // Row 6 contains the actual data
+                    if (row === 6 && col >= 3 && col - 3 < dataBin.length) {
+                        const ch = dataBin[col - 3];
+                        if (ch === '0' || ch === '1') {
+                            html += `<span class="h">${ch}</span>`;
+                        } else {
+                            html += ch;
+                        }
+                    } else {
+                        html += Math.random() > 0.5 ? '1' : '0';
+                    }
+                }
+                html += '<br>';
+            }
+            el.innerHTML = html;
+        }
+        genBinary();
+
+        // Console hints
+        console.log('%c◈ VORTEX DATA STREAM ◈', 'font-size: 18px; color: #00d4ff; font-weight: bold;');
+        console.log('%c' + '═'.repeat(45), 'color: #7b2cbf');
+        console.log('%cEncrypted transmission detected...', 'color: #4a5568');
+        console.log('%cThe spiral holds the key to decryption.', 'color: #3d4452; font-style: italic;');
+        console.log('%cHint: XOR reveals the hidden truth.', 'color: #2d3748;');
+        console.log('%c' + '═'.repeat(45), 'color: #7b2cbf');
+    </script>
+</body>
+</html>

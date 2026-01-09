@@ -1,0 +1,17 @@
+{
+  "engine": "vortex",
+  "version": "3.0",
+  "cipher": "xor_stream",
+  "transmission": {
+    "encrypted": "VQT[{M0w_0V0rZtK!mG\\Y3u\\S03\\!P_wrV2~",
+    "encoding": "ascii",
+    "hint": "spiral_center"
+  },
+  "vortex_params": {
+    "rotation_key": "v0rT3X",
+    "arms": 3,
+    "wobble_seed": "key_derived"
+  },
+  "streams": 4,
+  "entropy_source": "quantum"
+}
